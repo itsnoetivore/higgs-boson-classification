@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "higgs-boson-classification"
+description = "Reproducible classic and deep-learning pipelines for classifying Higgs boson signal events in ATLAS simulated collision data"
+version = "0.1.0"
+authors = [{name = "Fadhlan Abdurrahman", email = "fadhlanabdurrahman9@gmail.com"}]
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "scikit-learn>=1.3.0",
+    "pyyaml>=6.0",
+    "matplotlib>=3.7.0",
+    "joblib>=1.3.0",
+    "lightgbm>=4.0.0",
+    "xgboost>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+]
+# Deep-learning track. Installs the default PyTorch wheel for your
+# platform/GPU; verify it with programs.pipeline_scripts.check_dl_env.
+dl = [
+    "torch>=2.9.1,<2.10",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["programs*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

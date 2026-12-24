@@ -1,0 +1,47 @@
+{
+  "total_rows": 818238,
+  "train_size": 490942,
+  "val_size": 163648,
+  "test_size": 163648,
+  "random_state": 37,
+  "event_id_disjoint": true,
+  "target_distribution_pct": {
+    "train": {
+      "b": 65.83,
+      "s": 34.17
+    },
+    "val": {
+      "b": 65.83,
+      "s": 34.17
+    },
+    "test": {
+      "b": 65.83,
+      "s": 34.17
+    }
+  },
+  "jet_num_distribution_pct": {
+    "train": {
+      "0": 39.97,
+      "1": 30.94,
+      "2": 20.15,
+      "3": 8.94
+    },
+    "val": {
+      "0": 40.14,
+      "1": 30.66,
+      "2": 20.22,
+      "3": 8.98
+    },
+    "test": {
+      "0": 39.98,
+      "1": 31.04,
+      "2": 20.17,
+      "3": 8.8
+    }
+  },
+  "weighted_signal_share_pct": {
+    "train": 0.169,
+    "val": 0.167,
+    "test": 0.168
+  }
+}

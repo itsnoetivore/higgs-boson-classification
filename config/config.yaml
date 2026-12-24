@@ -1,0 +1,253 @@
+# Pipeline configuration -- single source of truth for paths and model settings.
+# All paths are relative to the project root (the folder containing config/).
+paths:
+  raw_data: 'references/raw-data/extracted-atlas-higgs.csv'
+  splitted_data: 'references/processed-data'
+  validation_report: 'artifacts/validation_reports'
+  model_artifacts: 'artifacts/model_artifacts'
+
+data:
+  target: 'Label'
+  event: 'EventId'
+  unused: 'KaggleSet'
+  # Columns containing the -999 sentinel for structurally missing jet kinematics.
+  # Cleaning converts -999 to NaN in exactly these columns.
+  sentinel_columns:
+    - 'PRI_jet_leading_pt'
+    - 'PRI_jet_leading_eta'
+    - 'PRI_jet_leading_phi'
+    - 'PRI_jet_subleading_pt'
+    - 'PRI_jet_subleading_eta'
+    - 'PRI_jet_subleading_phi'
+    - 'DER_deltaeta_jet_jet'
+    - 'DER_mass_jet_jet'
+    - 'DER_prodeta_jet_jet'
+    - 'DER_lep_eta_centrality'
+    - 'DER_mass_MMC'
+  columns_with_subleading_jets:
+    - 'PRI_jet_subleading_pt'
+    - 'PRI_jet_subleading_eta'
+    - 'PRI_jet_subleading_phi'
+    - 'DER_deltaeta_jet_jet'
+    - 'DER_mass_jet_jet'
+    - 'DER_prodeta_jet_jet'
+    - 'DER_lep_eta_centrality'
+  columns_with_leading_jets:
+    - 'PRI_jet_leading_pt'
+    - 'PRI_jet_leading_eta'
+    - 'PRI_jet_leading_phi'
+  categorical_columns:
+    - 'EventId'
+    - 'Label'
+    - 'KaggleSet'
+  angular_features:
+    - 'PRI_tau_phi'
+    - 'PRI_tau_eta'
+    - 'PRI_lep_phi'
+    - 'PRI_lep_eta'
+    - 'PRI_met_phi'
+    - 'PRI_jet_leading_phi'
+    - 'PRI_jet_leading_eta'
+    - 'PRI_jet_subleading_phi'
+    - 'PRI_jet_subleading_eta'
+    - 'DER_prodeta_jet_jet'
+    - 'DER_met_phi_centrality'
+  # Columns that must never enter the feature matrix. Weight/KaggleWeight are
+  # sample weights for evaluation; EventId/KaggleSet are identity/provenance.
+  non_feature_columns:
+    - 'EventId'
+    - 'Label'
+    - 'KaggleSet'
+    - 'Weight'
+    - 'KaggleWeight'
+  weight_column: 'Weight'
+  kaggle_weight_column: 'KaggleWeight'
+
+splitting:
+  val_size: 0.2
+  test_size: 0.2
+  random_state: 37
+  stratify_by: 'Label'
+
+# Each model family defines fixed parameters, a randomized-search space, and a
+# trial budget. Only the top-5 selected pipelines are persisted as artifacts;
+# individual trial models/results are not stored.
+models:
+  hist_gradient_boosting:
+    imputation: "native"   # HistGradientBoosting handles NaN natively
+    fixed:
+      loss: "log_loss"
+      max_bins: 255
+      early_stopping: false
+    default:
+      learning_rate: 0.06
+      max_iter: 400
+      max_leaf_nodes: 31
+      max_depth: null
+      min_samples_leaf: 40
+      l2_regularization: 0.1
+      class_weight: null
+    search:
+      learning_rate: [0.03, 0.06, 0.1]
+      max_iter: [200, 400, 700]
+      max_leaf_nodes: [15, 31, 63]
+      max_depth: [null, 6, 10]
+      min_samples_leaf: [20, 50, 100]
+      l2_regularization: [0.0, 0.1, 1.0]
+      class_weight: [null, "balanced"]
+    n_iter: 24
+
+  lightgbm:
+    imputation: "native"   # LightGBM handles NaN natively
+    fixed:
+      objective: "binary"
+      verbosity: -1
+      subsample_freq: 1
+    default:
+      n_estimators: 500
+      learning_rate: 0.05
+      num_leaves: 31
+      max_depth: -1
+      min_child_samples: 40
+      subsample: 0.9
+      colsample_bytree: 0.9
+      reg_lambda: 1.0
+      reg_alpha: 0.0
+      class_weight: null
+    search:
+      n_estimators: [300, 600, 1000]
+      learning_rate: [0.03, 0.05, 0.1]
+      num_leaves: [15, 31, 63]
+      max_depth: [-1, 8, 12]
+      min_child_samples: [20, 50]
+      subsample: [0.8, 1.0]
+      colsample_bytree: [0.8, 1.0]
+      reg_lambda: [0.0, 1.0, 5.0]
+      class_weight: [null, "balanced"]
+    n_iter: 20
+
+  xgboost:
+    imputation: "native"   # XGBoost handles NaN natively
+    fixed:
+      objective: "binary:logistic"
+      eval_metric: "logloss"
+      tree_method: "hist"
+    default:
+      n_estimators: 500
+      learning_rate: 0.05
+      max_depth: 5
+      min_child_weight: 3
+      subsample: 0.9
+      colsample_bytree: 0.9
+      gamma: 0.0
+      reg_lambda: 1.0
+      reg_alpha: 0.0
+    search:
+      n_estimators: [300, 600, 1000]
+      learning_rate: [0.03, 0.05, 0.1]
+      max_depth: [3, 5, 7]
+      min_child_weight: [1, 5]
+      subsample: [0.8, 1.0]
+      colsample_bytree: [0.8, 1.0]
+      gamma: [0.0, 0.3]
+      reg_lambda: [1.0, 5.0]
+    n_iter: 16
+
+  random_forest:
+    imputation: "median_indicator"   # median imputation + missingness indicators
+    fixed:
+      criterion: "gini"
+      bootstrap: true
+      max_features: "sqrt"
+    default:
+      n_estimators: 200
+      max_depth: 16
+      min_samples_split: 5
+      min_samples_leaf: 2
+      class_weight: null
+    search:
+      n_estimators: [100, 200]
+      max_depth: [10, 16, 20]
+      min_samples_leaf: [2, 5, 10]
+      min_samples_split: [2, 5]
+      class_weight: [null, "balanced"]
+    n_iter: 8
+
+training:
+  cv_folds: 3
+  scoring: "neg_log_loss"
+  random_state: 37
+  top_k: 5
+  candidates_per_family: 2
+  # Stratified subsample of train used only to screen trials during search;
+  # selected candidates are refit on the full training set.
+  search_sample_size: 150000
+  # Optional experiment: impute DER_mass_MMC (median + indicator) instead of
+  # leaving its NaN values to the native tree handling. Off by default.
+  impute_der_mass_mmc: false
+
+evaluation:
+  # AMS regularization constant (b_reg), as in the original challenge metric.
+  ams_b_reg: 10.0
+
+logging:
+  level: "INFO"
+  file: "artifacts/logs/pipeline.log"
+
+# Deep-learning track (separate from the tree pipeline above). Install with
+# `pip install -e ".[dl]"` (default PyTorch wheel) and verify the setup with
+# `python -m programs.pipeline_scripts.check_dl_env`.
+deep_learning:
+  artifacts_dir: "artifacts/deep_learning"
+  device: "auto"   # CUDA when available, otherwise CPU
+  seed: 37
+  enabled_architectures:
+    - "mlp"
+    - "resnet"
+    - "ft_transformer"
+  preprocessing:
+    clip_value: 10.0
+  training:
+    batch_size: 1024
+    eval_batch_size: 8192
+    max_epochs: 60
+    patience: 10
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    grad_clip: 1.0
+    warmup_epochs: 0
+  screening:
+    sample_size: 150000
+    max_epochs: 40
+    patience: 8
+  architectures:
+    mlp:
+      hidden_sizes: [256, 128, 64]
+      dropout: 0.2
+    resnet:
+      width: 256
+      blocks: 3
+      dropout: 0.15
+    ft_transformer:
+      d_model: 128
+      nhead: 4
+      layers: 3
+      dim_feedforward: 256
+      dropout: 0.15
+  variants:
+    mlp:
+      - {dropout: 0.1, learning_rate: 0.001, weight_decay: 0.0001}
+      - {dropout: 0.3, learning_rate: 0.001, weight_decay: 0.001}
+      - {dropout: 0.2, learning_rate: 0.0005, weight_decay: 0.0001, hidden_sizes: [512, 256, 128]}
+      - {dropout: 0.2, learning_rate: 0.002, weight_decay: 0.0001, hidden_sizes: [128, 64]}
+    resnet:
+      - {dropout: 0.1, learning_rate: 0.001, weight_decay: 0.0001}
+      - {dropout: 0.25, learning_rate: 0.001, weight_decay: 0.001}
+      - {dropout: 0.15, learning_rate: 0.0005, weight_decay: 0.0001, width: 384, blocks: 3}
+      - {dropout: 0.15, learning_rate: 0.001, weight_decay: 0.0001, width: 256, blocks: 2}
+    ft_transformer:
+      - {dropout: 0.15, learning_rate: 0.0003, weight_decay: 0.01, batch_size: 512, warmup_epochs: 3}
+      - {dropout: 0.25, learning_rate: 0.0005, weight_decay: 0.01, batch_size: 512, warmup_epochs: 3}
+      - {dropout: 0.1, learning_rate: 0.0003, weight_decay: 0.05, batch_size: 512, warmup_epochs: 3, d_model: 96, layers: 2}
+  calibration:
+    temperature_scaling: true
