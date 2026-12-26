@@ -1,13 +1,4 @@
 """Model training with budgeted randomized search over tree families.
-
-Protocol (fixed before any run):
-- Search happens on train only (stratified subsample for screening, 3-fold CV,
-  scoring = neg log-loss). Trial models are discarded after selection; only
-  the top-5 selected pipelines are persisted by ``save_models``.
-- The best ``candidates_per_family`` parameter sets per family form a pool;
-  its top-k by CV score are refit on the full training set and kept.
-- Validation metrics are reported for the selected models but never used to
-  refit. The test set is not touched here at all.
 """
 
 import json
